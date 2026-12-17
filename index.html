@@ -41,6 +41,18 @@
     }
     .loc-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+    .loc-chip .caret { color: var(--muted); font-size: .8rem; }
+    .loc-panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .loc-panel input { width: 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; color: var(--text); padding: 12px 14px; font-size: 16px; outline: none; -webkit-appearance: none; appearance: none; }
+    .loc-panel input:focus { border-color: var(--accent); }
+    #suggestions { list-style: none; display: flex; flex-direction: column; }
+    #suggestions li { padding: 10px 8px; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; flex-direction: column; gap: 1px; border-radius: 8px; }
+    #suggestions li b { font-weight: 700; }
+    #suggestions li span { font-size: .8rem; color: var(--muted); }
+    #suggestions li.active, #suggestions li:hover { background: rgba(244,164,41,.1); }
+    #suggestions li.empty { color: var(--muted); cursor: default; font-size: .88rem; }
+    .sugg-geo { text-align: left; padding: 10px 8px; font-weight: 600; color: var(--accent); min-height: 44px; }
+
     .btn { border-radius: 12px; padding: 12px 16px; font-weight: 700; font-size: .95rem; min-height: 46px; }
     .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #0d1b2a; }
     .btn-ghost { background: var(--card2); border: 1px solid var(--line); }
@@ -126,10 +138,15 @@
 
   <div class="topbar">
     <div class="brand-wrap"><span class="brand">Arntes solservice</span><img class="brand-face" src="face.png" alt="" onerror="this.remove()"></div>
-    <button class="loc-chip" id="locChip" aria-label="Oppdater posisjon">📡 <span id="locName">Min posisjon</span></button>
+    <button class="loc-chip" id="locChip" aria-expanded="false" aria-controls="locPanel">📍 <span id="locName">Min posisjon</span> <span class="caret">⌄</span></button>
   </div>
 
-  <div class="status hidden" id="statusMsg" style="text-align:center"></div>
+  <div class="loc-panel hidden" id="locPanel">
+    <input type="search" id="locSearch" placeholder="Søk etter sted, f.eks. Torshov eller Tromsø" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Søk etter sted" aria-controls="suggestions">
+    <ul id="suggestions" role="listbox"></ul>
+    <button class="sugg-geo" id="useGeo">📡 Bruk min posisjon</button>
+    <div class="status hidden" id="statusMsg"></div>
+  </div>
 
   <div class="datebar">
     <button class="arrow" id="prevDay" aria-label="Forrige dag">‹</button>
@@ -188,13 +205,13 @@
   <section class="card hidden" id="welcome" style="text-align:center;padding:24px 16px">
     <div style="font-size:2.4rem">☀️</div>
     <p style="margin-top:8px;font-weight:700">Se sola der du er</p>
-    <p style="color:var(--muted);font-size:.9rem;margin:4px 0 14px">Appen trenger posisjonen din for å regne ut soltidene.</p>
+    <p style="color:var(--muted);font-size:.9rem;margin:4px 0 14px">Tillat posisjon, eller trykk på stedsknappen øverst for å søke etter et sted.</p>
     <button class="btn btn-primary" id="geoBtn" style="width:100%">📡 Bruk min posisjon</button>
   </section>
 
   <footer>
     Sol-grafikk av Arnte, tegnet av Oda 10 år ♥<br>
-    Beregninger: <a href="https://gml.noaa.gov/grad/solcalc/" target="_blank" rel="noopener">NOAA</a> (±30 sek) · Stedsnavn: <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a><br>
+    Beregninger: <a href="https://gml.noaa.gov/grad/solcalc/" target="_blank" rel="noopener">NOAA</a> (±30 sek) · Stedsnavn: <a href="https://photon.komoot.io/" target="_blank" rel="noopener">Photon</a> / <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a><br>
     <a class="ig" href="https://www.instagram.com/arntessolservice/" target="_blank" rel="noopener">Følg @arntessolservice</a>
   </footer>
 </div>
@@ -446,8 +463,10 @@ window.addEventListener('DOMContentLoaded', () => {
 
   setDate(new Date());
 
-  $('locChip').addEventListener('click', handleCurrentLocation);
+  $('locChip').addEventListener('click', () => toggleLocPanel());
   $('geoBtn').addEventListener('click', handleCurrentLocation);
+  $('useGeo').addEventListener('click', handleCurrentLocation);
+  initPlaceSearch();
   $('prevDay').addEventListener('click', () => shiftDay(-1));
   $('nextDay').addEventListener('click', () => shiftDay(1));
   $('todayBtn').addEventListener('click', () => { setDate(new Date()); update(); });
@@ -457,7 +476,8 @@ window.addEventListener('DOMContentLoaded', () => {
 
   const saved = loadSavedLocation();
   if (saved) { coords = saved; $('locName').textContent = saved.name; update(); }
-  else { $('welcome').classList.remove('hidden'); }
+  // Har brukeren ikke valgt et sted selv, brukes posisjonen der du er
+  if (!saved || !saved.manual) autoLocate(!saved);
 });
 
 // ── Dato ──
@@ -485,18 +505,90 @@ function showStatus(msg, isError = false) {
   const el = $('statusMsg');
   el.textContent = msg; el.className = 'status' + (isError ? ' error' : '') + (msg ? '' : ' hidden');
 }
+function toggleLocPanel(force) {
+  const p = $('locPanel');
+  const open = force !== undefined ? force : p.classList.contains('hidden');
+  p.classList.toggle('hidden', !open);
+  $('locChip').setAttribute('aria-expanded', open);
+  if (open) { $('locSearch').value = ''; renderSuggestions([]); showStatus(''); setTimeout(() => $('locSearch').focus(), 50); }
+}
 function setCoords(r) {
   coords = r; saveLocation(r);
   $('locName').textContent = r.name;
   $('welcome').classList.add('hidden');
-  showStatus(''); update();
+  showStatus(''); toggleLocPanel(false); update();
 }
 async function handleCurrentLocation() {
+  if ($('locPanel').classList.contains('hidden')) toggleLocPanel(true);
   showStatus('Finner posisjonen din …');
   try { setCoords(await getCurrentPosition()); }
-  catch { showStatus('Fikk ikke posisjon. Tillat posisjon i nettleseren og prøv igjen.', true); }
+  catch { showStatus('Fikk ikke posisjon. Tillat posisjon i nettleseren, eller søk etter et sted.', true); }
 }
-function getCurrentPosition() {
+async function autoLocate(showWelcomeOnFail) {
+  try { setCoords(await getCurrentPosition()); }
+  catch { if (showWelcomeOnFail) $('welcome').classList.remove('hidden'); }
+}
+
+// ── Stedsøk med forslag mens du skriver (Photon / OpenStreetMap) ──
+let searchTimer = null, searchSeq = 0, suggItems = [], activeIdx = -1;
+function initPlaceSearch() {
+  const inp = $('locSearch');
+  inp.addEventListener('input', () => {
+    clearTimeout(searchTimer);
+    const q = inp.value.trim();
+    if (q.length < 2) { searchSeq++; renderSuggestions([]); return; }
+    searchTimer = setTimeout(() => searchPlaces(q), 250);
+  });
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { activeIdx = Math.min(suggItems.length - 1, activeIdx + 1); highlight(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp') { activeIdx = Math.max(0, activeIdx - 1); highlight(); e.preventDefault(); }
+    else if (e.key === 'Enter') { e.preventDefault(); const it = suggItems[activeIdx >= 0 ? activeIdx : 0]; if (it) choosePlace(it); }
+    else if (e.key === 'Escape') toggleLocPanel(false);
+  });
+  document.addEventListener('click', e => {
+    if (!$('locPanel').classList.contains('hidden') && !e.target.closest('#locPanel') && !e.target.closest('#locChip')) toggleLocPanel(false);
+  });
+}
+async function searchPlaces(q) {
+  const seq = ++searchSeq;
+  const bias = coords ? `&lat=${coords.lat}&lon=${coords.lng}` : '&lat=60.5&lon=9.5';
+  try {
+    const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8${bias}`);
+    const d = await r.json();
+    if (seq !== searchSeq) return;
+    const seen = new Set(), items = [];
+    for (const f of d.features || []) {
+      const p = f.properties || {};
+      if (!p.name || !f.geometry) continue;
+      const parts = [p.district, p.city, p.county, p.state, p.country]
+        .filter(v => v && v !== p.name).filter((v, i, a) => a.indexOf(v) === i);
+      const region = parts.slice(0, 2).join(', ');
+      const key = p.name + '|' + region;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      items.push({ name: p.name, region, lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0] });
+      if (items.length >= 6) break;
+    }
+    showStatus('');
+    renderSuggestions(items, q);
+  } catch {
+    if (seq === searchSeq) showStatus('Søket feilet. Sjekk nettet og prøv igjen.', true);
+  }
+}
+function renderSuggestions(items, q) {
+  suggItems = items; activeIdx = -1;
+  const ul = $('suggestions');
+  if (!items.length) { ul.innerHTML = q ? '<li class="empty">Ingen treff</li>' : ''; return; }
+  ul.innerHTML = items.map((it, i) => `<li role="option" data-i="${i}"><b>${esc(it.name)}</b><span>${esc(it.region)}</span></li>`).join('');
+  ul.querySelectorAll('li[data-i]').forEach(li => li.addEventListener('click', () => choosePlace(suggItems[+li.dataset.i])));
+}
+function highlight() {
+  $('suggestions').querySelectorAll('li[data-i]').forEach((li, i) => li.classList.toggle('active', i === activeIdx));
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+function choosePlace(it) { setCoords({ lat: it.lat, lng: it.lng, name: it.name, manual: true }); }
+
+  function getCurrentPosition() {
   return new Promise((res, rej) => {
     if (!navigator.geolocation) { rej(new Error('no geo')); return; }
     navigator.geolocation.getCurrentPosition(async pos => {
