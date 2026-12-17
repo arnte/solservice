@@ -70,17 +70,17 @@
     /* ── Hovedkort ── */
     .hero {
       background: radial-gradient(120% 90% at 50% 0%, rgba(244,164,41,.18), rgba(244,164,41,0) 60%), var(--card);
-      border: 1px solid var(--line); border-radius: 24px; padding: 18px 16px 16px; text-align: center;
+      border: 1px solid var(--line); border-radius: 24px; padding: 14px 14px 14px; text-align: center;
     }
-    .hero-face { width: 92px; height: 92px; margin: 0 auto 6px; position: relative; }
-    .hero-face::before { content: ''; position: absolute; inset: -14px; border-radius: 50%;
+    .hero-face { width: 66px; height: 66px; margin: 6px auto 4px; position: relative; }
+    .hero-face::before { content: ''; position: absolute; inset: -11px; border-radius: 50%;
       background: repeating-conic-gradient(from 0deg, rgba(244,164,41,.55) 0 4deg, transparent 4deg 30deg);
-      -webkit-mask: radial-gradient(circle, transparent 54px, #000 55px, #000 60px, transparent 61px);
-              mask: radial-gradient(circle, transparent 54px, #000 55px, #000 60px, transparent 61px); }
-    .hero-face img, .hero-face .fallback { width: 92px; height: 92px; border-radius: 50%; object-fit: cover; border: 3px solid rgba(244,164,41,.85); background: radial-gradient(circle, #ffe880, #f4a429 55%, #ff7f2a); display: block; }
-    .hero-face .fallback { display: flex; align-items: center; justify-content: center; font-size: 2.6rem; }
-    .hero-label { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-top: 8px; }
-    .hero-value { font-size: clamp(2.8rem, 15vw, 4rem); font-weight: 800; letter-spacing: -1.5px; line-height: 1.05; margin: 2px 0 4px; }
+      -webkit-mask: radial-gradient(circle, transparent 39px, #000 40px, #000 43px, transparent 44px);
+              mask: radial-gradient(circle, transparent 39px, #000 40px, #000 43px, transparent 44px); }
+    .hero-face img, .hero-face .fallback { width: 66px; height: 66px; border-radius: 50%; object-fit: cover; border: 3px solid rgba(244,164,41,.85); background: radial-gradient(circle, #ffe880, #f4a429 55%, #ff7f2a); display: block; }
+    .hero-face .fallback { display: flex; align-items: center; justify-content: center; font-size: 1.9rem; }
+    .hero-label { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-top: 6px; }
+    .hero-value { font-size: clamp(2.3rem, 12vw, 3.1rem); font-weight: 800; letter-spacing: -1.5px; line-height: 1.05; margin: 2px 0 4px; }
     .hero-unit { font-size: .75rem; color: var(--muted); }
     .hero-times { display: flex; justify-content: center; gap: 22px; margin-top: 12px; font-size: 1.05rem; font-weight: 700; }
     .hero-times .rise { color: var(--rise); } .hero-times .set { color: var(--set); }
@@ -130,7 +130,7 @@
     footer a { color: var(--muted); }
     footer .ig { color: var(--accent); font-weight: 700; text-decoration: none; }
 
-    @media (min-width: 700px) { body { padding-top: 28px; } .hero-value { font-size: 4.2rem; } }
+    @media (min-width: 700px) { body { padding-top: 28px; } .hero-value { font-size: 3.4rem; } }
   </style>
 </head>
 <body>
@@ -190,7 +190,7 @@
             <div class="tile"><div class="l">Skumring</div><div class="v c-dusk" id="valDusk">–</div><div class="s" id="subDusk"></div></div>
             <div class="tile"><div class="l">Sol høyest</div><div class="v c-acc" id="valNoon">–</div><div class="s">soltid midt på dagen</div></div>
             <div class="tile"><div class="l">Lys inkl. tusmørke</div><div class="v" id="valCivil">–</div><div class="s">demring → skumring</div></div>
-            <div class="tile wide"><div class="l">Mer dagslys siden vintersolverv</div><div class="v c-acc" id="valSolvervFull">–</div><div class="s" id="subSolverv"></div></div>
+            <div class="tile wide"><div class="l" id="lblSolvervFull">Mer dagslys siden vintersolverv</div><div class="v c-acc" id="valSolvervFull">–</div><div class="s" id="subSolverv"></div></div>
             <div class="tile wide"><div class="l">Dager siden like lyst</div><div class="v" id="valTilsvarende">–</div><div class="s" id="subTilsvarende"></div></div>
           </div>
         </div>
@@ -650,8 +650,17 @@ function update() {
   const solvervMilestones = (moreSinceSolstice !== null && ySince !== null)
     ? SOLSTICE_MILESTONES.filter(m => moreSinceSolstice >= m.ms && ySince < m.ms) : [];
 
-  lastData = { year, month, day, coords, todayData, solstice, daysSinceSolstice,
-    todayDL, yesterdayDL, solsticeDL, moreThanYesterday, moreSinceSolstice,
+  // Mellom sommersolverv og neste vintersolverv: sammenlign med sommersolverv i stedet
+  const afterSummer = summerSolstice > solstice;
+  let sinceShown = moreSinceSolstice;
+  if (afterSummer) {
+    const sd = noaaSolar(summerSolstice.getUTCFullYear(), summerSolstice.getUTCMonth() + 1, summerSolstice.getUTCDate(), coords.lat, coords.lng);
+    const summerDL = sd.type === 'normal' ? sd.daylightMs : (sd.type === 'midnight_sun' ? 86400000 : 0);
+    sinceShown = todayDL - summerDL;
+  }
+
+  lastData = { year, month, day, coords, todayData, solstice, daysSinceSolstice, afterSummer,
+    todayDL, yesterdayDL, solsticeDL, moreThanYesterday, moreSinceSolstice: sinceShown,
     equivalentDate, dgSidenSist, milestones, solvervMilestones,
     summerSolstice, daysSinceSummerSolstice, equivalentDateSummer, dgSidenSistSommer };
   render(lastData);
@@ -671,7 +680,7 @@ function render(d) {
   const sv = $('valSolverv');
   sv.textContent = d.moreSinceSolstice !== null ? fmtSignedHM(d.moreSinceSolstice) : '–';
   sv.className = 'v num ' + ((d.moreSinceSolstice ?? 0) >= 0 ? 'pos' : 'neg');
-  sv.nextElementSibling.textContent = 'siden vintersolverv (tt:mm)';
+  sv.nextElementSibling.textContent = d.afterSummer ? 'siden sommersolverv (tt:mm)' : 'siden vintersolverv (tt:mm)';
 
   // Mer om dagen
   $('valDawn').textContent = fmtTimeHM(td.dawn);
@@ -681,7 +690,8 @@ function render(d) {
   $('valNoon').textContent = fmtTimeHM(td.noon);
   $('valCivil').textContent = (td.dawn && td.dusk) ? fmtHM(td.dusk - td.dawn) : '–';
   $('valSolvervFull').textContent = fmtSignedHMS(d.moreSinceSolstice);
-  $('subSolverv').textContent = `Vintersolverv: ${fmtDateLong(d.solstice)}`;
+  $('lblSolvervFull').textContent = d.afterSummer ? 'Endring i dagslys siden sommersolverv' : 'Mer dagslys siden vintersolverv';
+  $('subSolverv').textContent = d.afterSummer ? `Sommersolverv: ${fmtDateLong(d.summerSolstice)}` : `Vintersolverv: ${fmtDateLong(d.solstice)}`;
 
   let v = '–', s = '';
   const summerIsMoreRecent = d.summerSolstice > d.solstice;
