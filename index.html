@@ -122,6 +122,12 @@
     .tile.wide { grid-column: 1 / -1; }
     .c-dawn { color: var(--dawn); } .c-rise { color: var(--rise); } .c-set { color: var(--set); } .c-dusk { color: var(--dusk); } .c-acc { color: var(--accent); }
 
+    .loader { text-align: center; padding: 26px 16px 20px; }
+    .spinner { width: 58px; height: 58px; margin: 0 auto 12px; border-radius: 50%; border: 4px solid rgba(244,164,41,.18); border-top-color: var(--accent); animation: spin 1s linear infinite; }
+    .progress { height: 4px; background: rgba(244,164,41,.15); border-radius: 4px; overflow: hidden; margin-top: 16px; }
+    .progress i { display: block; height: 100%; width: 40%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 4px; animation: slide 1.3s ease-in-out infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
     .share { width: 100%; }
     .polar { text-align: center; padding: 26px 16px; }
     .polar .i { font-size: 2.6rem; } .polar h3 { color: var(--accent); margin-top: 6px; } .polar p { color: var(--muted); font-size: .9rem; margin-top: 6px; }
@@ -199,6 +205,13 @@
       <button class="btn btn-primary share" id="shareBtn">📸 Del solmeldingen (bilde)</button>
     </div>
   </div>
+
+  <section class="card loader hidden" id="loader" aria-live="polite">
+    <div class="spinner"></div>
+    <p style="font-weight:700">Finner posisjonen din …</p>
+    <p style="color:var(--muted);font-size:.85rem;margin-top:4px">Tillat posisjon hvis nettleseren spør.</p>
+    <div class="progress"><i></i></div>
+  </section>
 
   <section class="card polar hidden" id="polarMessage"></section>
 
@@ -518,15 +531,23 @@ function setCoords(r) {
   $('welcome').classList.add('hidden');
   showStatus(''); toggleLocPanel(false); update();
 }
+function showLoader(on) { $('loader').classList.toggle('hidden', !on); }
 async function handleCurrentLocation() {
-  if ($('locPanel').classList.contains('hidden')) toggleLocPanel(true);
-  showStatus('Finner posisjonen din …');
+  const first = !coords;
+  if (first) { $('welcome').classList.add('hidden'); showLoader(true); }
+  else { if ($('locPanel').classList.contains('hidden')) toggleLocPanel(true); showStatus('Finner posisjonen din …'); }
   try { setCoords(await getCurrentPosition()); }
-  catch { showStatus('Fikk ikke posisjon. Tillat posisjon i nettleseren, eller søk etter et sted.', true); }
+  catch {
+    if (first) $('welcome').classList.remove('hidden');
+    else showStatus('Fikk ikke posisjon. Tillat posisjon i nettleseren, eller søk etter et sted.', true);
+  }
+  showLoader(false);
 }
 async function autoLocate(showWelcomeOnFail) {
+  if (showWelcomeOnFail) showLoader(true);
   try { setCoords(await getCurrentPosition()); }
   catch { if (showWelcomeOnFail) $('welcome').classList.remove('hidden'); }
+  showLoader(false);
 }
 
 // ── Stedsøk med forslag mens du skriver (Photon / OpenStreetMap) ──
@@ -591,17 +612,24 @@ function choosePlace(it) { setCoords({ lat: it.lat, lng: it.lng, name: it.name, 
   function getCurrentPosition() {
   return new Promise((res, rej) => {
     if (!navigator.geolocation) { rej(new Error('no geo')); return; }
-    navigator.geolocation.getCurrentPosition(async pos => {
+    navigator.geolocation.getCurrentPosition(pos => {
       const { latitude: lat, longitude: lng } = pos.coords;
-      let name = 'Min posisjon';
-      try {
-        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=no`);
-        const d = await r.json();
-        name = d.address?.city || d.address?.town || d.address?.village || d.address?.municipality || d.address?.county || name;
-      } catch {}
-      res({ lat, lng, name });
-    }, rej, { timeout: 10000 });
+      // Samme sted som sist? Behold navnet, ellers hentes det i bakgrunnen
+      const near = coords && Math.abs(coords.lat - lat) < 0.01 && Math.abs(coords.lng - lng) < 0.01;
+      res({ lat, lng, name: near ? coords.name : 'Min posisjon' });
+      if (!near) lookupName(lat, lng);
+    }, rej, { timeout: 15000, maximumAge: 600000 });
   });
+}
+async function lookupName(lat, lng) {
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=no`);
+    const d = await r.json();
+    const name = d.address?.city || d.address?.town || d.address?.village || d.address?.municipality || d.address?.county;
+    if (name && coords && coords.lat === lat && coords.lng === lng) {
+      coords.name = name; saveLocation(coords); $('locName').textContent = name;
+    }
+  } catch {}
 }
 
 // ════════════════════════════════════════════════════════
