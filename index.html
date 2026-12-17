@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0d1b2a">
+  <link rel="icon" type="image/png" href="face.png">
+  <link rel="apple-touch-icon" href="face.png">
   <title>☀️ Arntes solservice</title>
   <!-- v6 – redesign, mobile first -->
   <style>
@@ -29,7 +31,7 @@
 
     /* ── Topplinje ── */
     .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 2px; }
-    .brand { font-weight: 800; font-size: 1.05rem; letter-spacing: -.2px;
+    .brand { font-weight: 800; font-size: 1.25rem; letter-spacing: -.2px;
       background: linear-gradient(135deg, var(--accent), var(--accent2));
       -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
     .brand-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -143,7 +145,7 @@
 <div id="app">
 
   <div class="topbar">
-    <div class="brand-wrap"><span class="brand">Arntes solservice</span><img class="brand-face" src="face.png" alt="" onerror="this.remove()"></div>
+    <div class="brand-wrap"><span class="brand">Arntes solservice</span></div>
     <button class="loc-chip" id="locChip" aria-expanded="false" aria-controls="locPanel">📍 <span id="locName">Min posisjon</span> <span class="caret">⌄</span></button>
   </div>
 
