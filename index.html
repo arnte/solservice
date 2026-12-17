@@ -2,346 +2,202 @@
 <html lang="no">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1b2a">
   <title>☀️ Arntes solservice</title>
-  <!--
-    v5 – mobilfix + automatisk bildeopplasting fra face.png
-  -->
+  <!-- v6 – redesign, mobile first -->
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-
     :root {
-      --bg:       #0d1b2a;
-      --card:     #1a2e44;
-      --cborder:  #1f3a57;
-      --accent:   #f4a429;
-      --accent2:  #ff7f2a;
-      --adim:     rgba(244,164,41,0.12);
-      --text:     #e8f4fd;
-      --muted:    #7a9bb5;
-      --green:    #4ade80;
+      --bg: #0d1b2a; --card: #16283c; --card2: #1a2e44; --line: #22405e;
+      --accent: #f4a429; --accent2: #ff7f2a; --text: #eef6fd; --muted: #8aa7bf;
+      --green: #4ade80; --red: #f87171; --dawn: #93c5fd; --dusk: #a78bfa;
+      --rise: #fbbf24; --set: #fb923c; --radius: 20px;
     }
-
-    html { overflow-x: hidden; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     body {
-      background: var(--bg);
-      color: var(--text);
+      background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', sans-serif;
-      min-height: 100vh;
-      padding: 20px;
-      overflow-x: hidden;
+      min-height: 100vh; overflow-x: hidden;
+      padding: max(12px, env(safe-area-inset-top)) 14px max(24px, env(safe-area-inset-bottom));
     }
-    @media(max-width: 480px) {
-      body { padding: 12px; }
-      header h1 { font-size: 1.55rem; }
-      .card-value { font-size: 1.35rem; }
-      .time-block .val { font-size: 1.05rem; }
-      .time-block .lbl { font-size: .62rem; }
-      .time-divider { display: none; }
-      .times-row { gap: 4px; }
-      .input-row { flex-direction: column; gap: 6px; }
-      .input-panel { overflow: hidden; }
-      .input-group { min-width: 0; width: 100%; max-width: 100%; }
-      input[type="date"], input[type="text"] {
-        width: 100%; max-width: 100%; box-sizing: border-box;
-        font-size: 16px; min-width: 0;
-      }
-      input[type="date"] { -webkit-appearance: none; appearance: none; }
-    }
-    #app { max-width: 700px; margin: 0 auto; width: 100%; }
-
-    /* ── Header ── */
-    header { text-align: center; padding: 28px 0 22px; }
-    header h1 {
-      font-size: 2.1rem; font-weight: 800; letter-spacing: -.5px;
-      background: linear-gradient(135deg, #f4a429, #ff7f2a);
-      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
-    }
-    header p { color: var(--muted); margin-top: 5px; font-size: .9rem; }
-
-    /* ── Input ── */
-    .input-panel {
-      background: var(--card); border: 1px solid var(--cborder);
-      border-radius: 16px; padding: 18px; margin-bottom: 16px;
-    }
-    .input-row { display: flex; gap: 10px; flex-wrap: wrap; }
-    .input-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 155px; }
-    .input-group label {
-      font-size: .72rem; text-transform: uppercase; letter-spacing: .07em;
-      color: #b8d0e8; font-weight: 600;
-    }
-    input[type="date"], input[type="text"] {
-      background: #0d1b2a; border: 1px solid #2a4a6e; border-radius: 10px;
-      color: var(--text); padding: 9px 13px; font-size: .97rem; outline: none;
-      transition: border-color .2s; width: 100%;
-    }
-    input:focus { border-color: var(--accent); }
-    input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(.7); }
-
-    .btn-row { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
-    button {
-      border: none; border-radius: 10px; cursor: pointer;
-      font-size: .9rem; font-weight: 600; padding: 10px 18px; transition: all .18s;
-    }
-    .btn-primary { background: linear-gradient(135deg,#f4a429,#ff7f2a); color: #0d1b2a; flex: 1; }
-    .btn-primary:hover { opacity: .9; transform: translateY(-1px); }
-    .btn-secondary { background: #1f3a57; color: var(--text); border: 1px solid #2a4a6e; }
-    .btn-secondary:hover { background: #2a4a6e; }
-.btn-png     { background: #1f3a57; color: #c084fc; border: 1px solid #c084fc; font-size: .84rem; }
-    .btn-png:hover { background: rgba(192,132,252,.1); }
-
-    /* ── Status ── */
-    .status-msg { text-align: center; padding: 8px; font-size: .88rem; color: var(--muted); min-height: 30px; }
-    .status-msg.error { color: #f87171; }
-
-    /* ── Milestone banner ── */
-    .milestone-banner {
-      background: rgba(244,164,41,.13); border: 1px solid rgba(244,164,41,.45);
-      border-radius: 14px; padding: 14px 18px; margin-bottom: 14px;
-      display: flex; align-items: center; gap: 14px;
-      animation: glowpulse 2.2s ease-in-out infinite;
-    }
-    .milestone-banner.solverv {
-      background: rgba(96,165,250,.12); border-color: rgba(96,165,250,.45);
-      animation: glowpulse-blue 2.5s ease-in-out infinite;
-    }
-    .milestone-banner.varjevndogn {
-      background: rgba(74,222,128,.12); border-color: rgba(74,222,128,.5);
-      animation: glowpulse-green 2.5s ease-in-out infinite;
-    }
-    @keyframes glowpulse {
-      0%,100%{ box-shadow: 0 0 0 0 rgba(244,164,41,.08); }
-      50%{ box-shadow: 0 0 18px 4px rgba(244,164,41,.14); }
-    }
-    @keyframes glowpulse-blue {
-      0%,100%{ box-shadow: 0 0 0 0 rgba(96,165,250,.06); }
-      50%{ box-shadow: 0 0 22px 6px rgba(96,165,250,.18); }
-    }
-    @keyframes glowpulse-green {
-      0%,100%{ box-shadow: 0 0 0 0 rgba(74,222,128,.06); }
-      50%{ box-shadow: 0 0 22px 6px rgba(74,222,128,.22); }
-    }
-    .milestone-icon { font-size: 1.9rem; flex-shrink: 0; }
-    .milestone-text h3 { color: #ffffff; font-size: 1.08rem; font-weight: 700; }
-    .milestone-banner.solverv .milestone-text h3 { color: #93c5fd; }
-    .milestone-text p  { color: var(--text); font-size: .82rem; margin-top: 3px; }
-
-    /* ── Cards ── */
-    .results-grid {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 11px; margin-bottom: 14px;
-    }
-    @media(max-width:500px){ .results-grid{ grid-template-columns: 1fr; } }
-
-    .card {
-      background: var(--card); border: 1px solid var(--cborder);
-      border-radius: 14px; padding: 16px; position: relative; overflow: hidden;
-    }
-    .card::before {
-      content:''; position:absolute; top:0; left:0; right:0; height:2px;
-      background: linear-gradient(90deg,var(--accent),var(--accent2)); opacity:.38;
-    }
-    .card.full-width { grid-column: 1 / -1; }
-    .card.green-card::before { background: linear-gradient(90deg,#4ade80,#22c55e); opacity:.55; }
-
-    .card-label {
-      font-size: .71rem; text-transform: uppercase; letter-spacing: .07em;
-      color: #b8d0e8; font-weight: 600; margin-bottom: 7px;
-      display: flex; align-items: center; gap: 5px;
-    }
-    .card-label span { font-size: .88rem; }
-    .card-value { font-size: 1.65rem; font-weight: 800; letter-spacing: -.5px; line-height: 1.1; }
-    .card-value.orange { color: var(--accent); }
-    .card-value.green  { color: var(--green); }
-    .card-sub { font-size: .78rem; color: var(--muted); margin-top: 5px; }
-
-    /* ── Times row ── */
-    .times-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .time-block { text-align: center; flex: 1; }
-    .time-block .lbl { font-size: .68rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 3px; }
-    .time-block .val  { font-size: 1.3rem; font-weight: 700; }
-    .time-block .val.rise  { color: #fbbf24; }
-    .time-block .val.set   { color: #fb923c; }
-    .time-block .val.dawn  { color: #93c5fd; }
-    .time-block .val.dusk  { color: #a78bfa; }
-    .time-divider { color: var(--muted); font-size: 1rem; flex-shrink: 0; }
-
-    /* ── Sun arc ── */
-    .arc-card { padding: 10px !important; }
-    #sunArcCanvas { width: 100%; height: auto; display: block; border-radius: 8px; }
-
-    /* ── Sol-ansikt i header ── */
-    .sun-face-wrap {
-      position: relative; display: inline-block; margin-bottom: 10px;
-    }
-    #sunFaceCanvas { display: block; border-radius: 50%; }
-    /* face-pick-btn fjernet – bilde lastes fra face.png */
-
-    /* ── Export ── */
-    .export-section {
-      background: var(--card); border: 1px solid var(--cborder);
-      border-radius: 14px; padding: 14px 18px; margin-bottom: 18px;
-    }
-    .export-section h3 {
-      font-size: .72rem; text-transform: uppercase; letter-spacing: .07em;
-      color: var(--muted); font-weight: 600; margin-bottom: 11px;
-    }
-
-    /* ── Polar ── */
-    .polar-card {
-      background: linear-gradient(135deg,#1a2e44,#1a3a55); border: 1px solid #2a4a6e;
-      border-radius: 14px; padding: 22px; text-align: center; margin-bottom: 14px;
-    }
-    .polar-card .icon { font-size: 2.4rem; margin-bottom: 8px; }
-    .polar-card h3 { font-size: 1.1rem; color: var(--accent); }
-    .polar-card p  { font-size: .84rem; color: var(--muted); margin-top: 5px; }
-
-    /* ── Accuracy note + source badge ── */
-    .accuracy-note {
-      font-size: .72rem; color: var(--muted); text-align: center;
-      margin-bottom: 8px; opacity: .75;
-      display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;
-    }
-    .source-badge {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 2px 9px; border-radius: 20px; font-size: .7rem; font-weight: 600;
-      transition: all .3s;
-    }
-    .source-badge.api    { background: rgba(74,222,128,.15); color: #4ade80; border: 1px solid rgba(74,222,128,.3); }
-    .source-badge.noaa   { background: rgba(251,191,36,.12); color: #fbbf24; border: 1px solid rgba(251,191,36,.3); }
-    .source-badge.loading{ background: rgba(122,155,181,.1); color: var(--muted); border: 1px solid rgba(122,155,181,.2); }
-
+    #app { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+    button { font: inherit; color: inherit; border: none; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    button:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .hidden { display: none !important; }
-    footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; color: #9ab8d0; font-size: .72rem; padding: 16px 0 28px; opacity: .85; }
-    footer a { color: #9ab8d0; }
-    .footer-ig { white-space: nowrap; font-weight: 800; color: #c8dff0; font-size: .78rem; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* ── Topplinje ── */
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 2px; }
+    .brand { font-weight: 800; font-size: 1.05rem; letter-spacing: -.2px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .brand-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-face { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 2px solid rgba(244,164,41,.85); box-shadow: 0 0 12px rgba(244,164,41,.45); flex-shrink: 0; }
+    .loc-chip {
+      display: inline-flex; align-items: center; gap: 6px; max-width: 60%;
+      background: var(--card); border: 1px solid var(--line); border-radius: 999px;
+      padding: 8px 14px; font-size: .92rem; font-weight: 600; min-height: 40px;
+    }
+    .loc-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .btn { border-radius: 12px; padding: 12px 16px; font-weight: 700; font-size: .95rem; min-height: 46px; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: #0d1b2a; }
+    .btn-ghost { background: var(--card2); border: 1px solid var(--line); }
+    .status { font-size: .85rem; color: var(--muted); min-height: 1em; }
+    .status.error { color: var(--red); }
+
+    /* ── Datovelger ── */
+    .datebar { display: grid; grid-template-columns: 46px 1fr 46px; gap: 8px; align-items: center; }
+    .datebar .arrow { height: 46px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 1.3rem; color: var(--muted); }
+    .date-btn { position: relative; height: 46px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; gap: 8px; font-weight: 600; font-size: .95rem; overflow: hidden; }
+    .date-btn input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; font-size: 16px; cursor: pointer; }
+    .date-btn input::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
+    .today-link { align-self: center; font-size: .82rem; color: var(--accent); font-weight: 600; padding: 2px 10px; min-height: 28px; }
+
+    /* ── Hovedkort ── */
+    .hero {
+      background: radial-gradient(120% 90% at 50% 0%, rgba(244,164,41,.18), rgba(244,164,41,0) 60%), var(--card);
+      border: 1px solid var(--line); border-radius: 24px; padding: 18px 16px 16px; text-align: center;
+    }
+    .hero-face { width: 92px; height: 92px; margin: 0 auto 6px; position: relative; }
+    .hero-face::before { content: ''; position: absolute; inset: -14px; border-radius: 50%;
+      background: repeating-conic-gradient(from 0deg, rgba(244,164,41,.55) 0 4deg, transparent 4deg 30deg);
+      -webkit-mask: radial-gradient(circle, transparent 54px, #000 55px, #000 60px, transparent 61px);
+              mask: radial-gradient(circle, transparent 54px, #000 55px, #000 60px, transparent 61px); }
+    .hero-face img, .hero-face .fallback { width: 92px; height: 92px; border-radius: 50%; object-fit: cover; border: 3px solid rgba(244,164,41,.85); background: radial-gradient(circle, #ffe880, #f4a429 55%, #ff7f2a); display: block; }
+    .hero-face .fallback { display: flex; align-items: center; justify-content: center; font-size: 2.6rem; }
+    .hero-label { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 700; margin-top: 8px; }
+    .hero-value { font-size: clamp(2.8rem, 15vw, 4rem); font-weight: 800; letter-spacing: -1.5px; line-height: 1.05; margin: 2px 0 4px; }
+    .hero-unit { font-size: .75rem; color: var(--muted); }
+    .hero-times { display: flex; justify-content: center; gap: 22px; margin-top: 12px; font-size: 1.05rem; font-weight: 700; }
+    .hero-times .rise { color: var(--rise); } .hero-times .set { color: var(--set); }
+    .hero-times small { display: block; font-size: .68rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+    .chip { background: rgba(13,27,42,.55); border: 1px solid var(--line); border-radius: 14px; padding: 10px 8px; }
+    .chip .v { font-size: 1.15rem; font-weight: 800; }
+    .chip .v.pos { color: var(--green); } .chip .v.neg { color: var(--red); }
+    .chip .l { font-size: .72rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── Merkedag ── */
+    .banner { border-radius: 16px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; font-weight: 700; font-size: .92rem; line-height: 1.3; }
+    .banner .e { font-size: 1.7rem; }
+    .banner.orange { background: rgba(244,164,41,.13); border: 1px solid rgba(244,164,41,.45); color: var(--accent); }
+    .banner.blue   { background: rgba(96,165,250,.12); border: 1px solid rgba(96,165,250,.45); color: #93c5fd; }
+    .banner.green  { background: rgba(74,222,128,.12); border: 1px solid rgba(74,222,128,.45); color: var(--green); }
+
+    /* ── Kort ── */
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; }
+    .card-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+    .card-h h2 { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .card-h .hint { font-size: .75rem; color: var(--muted); text-align: right; }
+    #yearChart { width: 100%; height: auto; display: block; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+    .chart-readout { font-size: .9rem; font-weight: 700; min-height: 1.3em; }
+    .chart-readout .d { color: var(--muted); font-weight: 600; }
+
+    /* ── Mer om dagen ── */
+    details.more { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+    details.more summary { list-style: none; display: flex; align-items: center; justify-content: space-between; padding: 16px; font-weight: 700; font-size: 1rem; cursor: pointer; min-height: 54px; }
+    details.more summary::-webkit-details-marker { display: none; }
+    details.more summary .chev { transition: transform .2s; color: var(--muted); }
+    details.more[open] summary .chev { transform: rotate(180deg); }
+    .more-body { padding: 0 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+    .grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .tile { background: rgba(13,27,42,.55); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+    .tile .l { font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+    .tile .v { font-size: 1.2rem; font-weight: 800; margin-top: 2px; }
+    .tile .s { font-size: .74rem; color: var(--muted); margin-top: 2px; }
+    .tile.wide { grid-column: 1 / -1; }
+    .c-dawn { color: var(--dawn); } .c-rise { color: var(--rise); } .c-set { color: var(--set); } .c-dusk { color: var(--dusk); } .c-acc { color: var(--accent); }
+
+    .share { width: 100%; }
+    .polar { text-align: center; padding: 26px 16px; }
+    .polar .i { font-size: 2.6rem; } .polar h3 { color: var(--accent); margin-top: 6px; } .polar p { color: var(--muted); font-size: .9rem; margin-top: 6px; }
+
+    footer { text-align: center; color: var(--muted); font-size: .74rem; line-height: 1.6; opacity: .8; padding-top: 6px; }
+    footer a { color: var(--muted); }
+    footer .ig { color: var(--accent); font-weight: 700; text-decoration: none; }
+
+    @media (min-width: 700px) { body { padding-top: 28px; } .hero-value { font-size: 4.2rem; } }
   </style>
 </head>
 <body>
 <div id="app">
 
-  <header>
-    <div class="sun-face-wrap">
-      <canvas id="sunFaceCanvas" width="160" height="160"></canvas>
-    </div>
-    <h1>Arntes solservice</h1>
-    <p>Dagslys, solstatistikk og merkedager i mørketida</p>
-  </header>
-
-  <!-- Input -->
-  <div class="input-panel">
-    <div class="input-row">
-      <div class="input-group">
-        <label>📅 Dato</label>
-        <input type="date" id="dateInput">
-      </div>
-      <div class="input-group">
-        <label>📍 Sted</label>
-        <input type="text" id="locationInput" placeholder="f.eks. Oslo, Bergen, Tromsø …">
-      </div>
-    </div>
-    <div class="btn-row">
-      <button class="btn-primary" onclick="handleCalculate()"><span style="font-size:1.2em">☀️</span> Solmelding</button>
-      <button class="btn-secondary" onclick="handleCurrentLocation()" title="Bruk min posisjon">📡 Min posisjon</button>
-    </div>
+  <div class="topbar">
+    <div class="brand-wrap"><span class="brand">Arntes solservice</span><img class="brand-face" src="face.png" alt="" onerror="this.remove()"></div>
+    <button class="loc-chip" id="locChip" aria-label="Oppdater posisjon">📡 <span id="locName">Min posisjon</span></button>
   </div>
 
-  <div class="status-msg" id="statusMsg"></div>
+  <div class="status hidden" id="statusMsg" style="text-align:center"></div>
 
-  <!-- Milestone -->
-  <div id="milestoneBanner" class="hidden"></div>
-  <div id="solvervMilestoneBanner" class="hidden"></div>
-  <div id="varjevndognBanner" class="hidden"></div>
+  <div class="datebar">
+    <button class="arrow" id="prevDay" aria-label="Forrige dag">‹</button>
+    <div class="date-btn"><span>📅</span><span id="dateLabel">–</span>
+      <input type="date" id="dateInput" aria-label="Velg dato"></div>
+    <button class="arrow" id="nextDay" aria-label="Neste dag">›</button>
+  </div>
+  <button class="today-link hidden" id="todayBtn">↺ Tilbake til i dag</button>
 
-  <!-- Results -->
-  <div id="mainResults" class="hidden">
+  <div id="results" class="hidden">
+    <div style="display:flex;flex-direction:column;gap:12px">
 
-    <!-- Sun arc -->
-    <div class="card full-width arc-card" style="margin-bottom:11px">
-      <canvas id="sunArcCanvas" width="660" height="110"></canvas>
-    </div>
+      <section class="hero" id="hero">
+        <div class="hero-face"><img id="heroFace" src="face.png" alt="Sol tegnet av Oda"><div class="fallback hidden" id="heroFallback">☀️</div></div>
+        <div class="hero-label">Dagslys</div>
+        <div class="hero-value num" id="valDagslys">–</div>
+        <div class="hero-unit">timer : minutter : sekunder</div>
+        <div class="hero-times num">
+          <div class="rise"><small>Soloppgang</small><span id="valSunrise">–</span></div>
+          <div class="set"><small>Solnedgang</small><span id="valSunset">–</span></div>
+        </div>
+        <div class="chips">
+          <div class="chip"><div class="v num" id="valIgar">–</div><div class="l">siden i går (mm:ss)</div></div>
+          <div class="chip"><div class="v num" id="valSolverv">–</div><div class="l">siden vintersolverv</div></div>
+        </div>
+      </section>
 
-    <div class="results-grid">
+      <div id="banners" style="display:flex;flex-direction:column;gap:8px"></div>
 
-      <!-- Dagslys -->
-      <div class="card">
-        <div class="card-label"><span>⏱</span> Dagslys i dag (tt:mm:ss)</div>
-        <div class="card-value orange" id="valDagslys">–</div>
-        <div class="card-sub" id="subDagslys"></div>
-      </div>
+      <section class="card">
+        <div class="card-h"><h2>Sola gjennom døgnet</h2><span class="hint">Dra i grafen for å flytte sola</span></div>
+        <div class="chart-readout num" id="chartReadout"></div>
+        <svg id="yearChart" viewBox="0 0 360 190" role="img" aria-label="Graf over solas høyde gjennom døgnet"></svg>
+      </section>
 
-      <!-- Sol siden vintersolverv -->
-      <div class="card">
-        <div class="card-label"><span>❄️</span> Sol siden vintersolverv (tt:mm:ss)</div>
-        <div class="card-value orange" id="valSolverv">–</div>
-        <div class="card-sub" id="subSolverv"></div>
-      </div>
-
-      <!-- Sol siden i går -->
-      <div class="card green-card">
-        <div class="card-label" id="labelIgar"><span id="iconIgar">📈</span> Sol siden i går (mm:ss)</div>
-        <div class="card-value green" id="valIgar">–</div>
-        <div class="card-sub" id="subIgar"></div>
-      </div>
-
-      <!-- Like lyst? -->
-      <div class="card">
-        <div class="card-label"><span>🔁</span> Like lyst</div>
-        <div class="card-value" id="valTilsvarende">–</div>
-        <div class="card-sub" id="subTilsvarende"></div>
-      </div>
-
-      <!-- Demring · Soloppgang · Solnedgang · Skumring -->
-      <div class="card full-width">
-        <div class="card-label"><span>🌅</span> Soloppgang · Solnedgang</div>
-        <div class="times-row">
-          <div class="time-block">
-            <div class="lbl">Demring</div>
-            <div class="val dawn" id="valDawn">–</div>
-          </div>
-          <div class="time-divider">·</div>
-          <div class="time-block">
-            <div class="lbl">Soloppgang</div>
-            <div class="val rise" id="valSunrise">–</div>
-          </div>
-          <div class="time-divider">·</div>
-          <div class="time-block">
-            <div class="lbl">Solnedgang</div>
-            <div class="val set" id="valSunset">–</div>
-          </div>
-          <div class="time-divider">·</div>
-          <div class="time-block">
-            <div class="lbl">Skumring</div>
-            <div class="val dusk" id="valDusk">–</div>
+      <details class="more" id="moreDetails">
+        <summary>Mer om dagen <span class="chev">⌄</span></summary>
+        <div class="more-body">
+          <div class="grid4 num">
+            <div class="tile"><div class="l">Demring</div><div class="v c-dawn" id="valDawn">–</div><div class="s" id="subDawn"></div></div>
+            <div class="tile"><div class="l">Skumring</div><div class="v c-dusk" id="valDusk">–</div><div class="s" id="subDusk"></div></div>
+            <div class="tile"><div class="l">Sol høyest</div><div class="v c-acc" id="valNoon">–</div><div class="s">soltid midt på dagen</div></div>
+            <div class="tile"><div class="l">Lys inkl. tusmørke</div><div class="v" id="valCivil">–</div><div class="s">demring → skumring</div></div>
+            <div class="tile wide"><div class="l">Mer dagslys siden vintersolverv</div><div class="v c-acc" id="valSolvervFull">–</div><div class="s" id="subSolverv"></div></div>
+            <div class="tile wide"><div class="l">Dager siden like lyst</div><div class="v" id="valTilsvarende">–</div><div class="s" id="subTilsvarende"></div></div>
           </div>
         </div>
-      </div>
+      </details>
 
-    </div><!-- /results-grid -->
-
-    <div class="accuracy-note">
-      <span id="sourceBadge" class="source-badge loading">⏳ Henter data …</span>
-      <span>tider i nettleserens tidssone</span>
-    </div>
-
-  </div><!-- /mainResults -->
-
-  <div id="polarMessage" class="hidden"></div>
-
-  <!-- Export -->
-  <div class="export-section hidden" id="exportSection">
-    <h3>Eksporter</h3>
-    <div class="btn-row">
-      <button class="btn-png"    onclick="exportPNG()">📸 mobilbilde (.png)</button>
+      <button class="btn btn-primary share" id="shareBtn">📸 Del solmeldingen (bilde)</button>
     </div>
   </div>
 
-  <footer>
-    <span>Beregninger: <a href="https://gml.noaa.gov/grad/solcalc/" target="_blank">NOAA Solar Calculator</a> (nøyaktighet ±30 sek) ·
-    Geokoding: <a href="https://nominatim.openstreetmap.org/" target="_blank">OSM Nominatim</a></span>
-    <a class="footer-ig" href="https://www.instagram.com/arntessolservice/" target="_blank" rel="noopener">Følg @arntessolservice</a>
-  </footer>
+  <section class="card polar hidden" id="polarMessage"></section>
 
-</div><!-- /app -->
+  <section class="card hidden" id="welcome" style="text-align:center;padding:24px 16px">
+    <div style="font-size:2.4rem">☀️</div>
+    <p style="margin-top:8px;font-weight:700">Se sola der du er</p>
+    <p style="color:var(--muted);font-size:.9rem;margin:4px 0 14px">Appen trenger posisjonen din for å regne ut soltidene.</p>
+    <button class="btn btn-primary" id="geoBtn" style="width:100%">📡 Bruk min posisjon</button>
+  </section>
+
+  <footer>
+    Sol-grafikk av Arnte, tegnet av Oda 10 år ♥<br>
+    Beregninger: <a href="https://gml.noaa.gov/grad/solcalc/" target="_blank" rel="noopener">NOAA</a> (±30 sek) · Stedsnavn: <a href="https://nominatim.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a><br>
+    <a class="ig" href="https://www.instagram.com/arntessolservice/" target="_blank" rel="noopener">Følg @arntessolservice</a>
+  </footer>
+</div>
 
 <canvas id="instagramCanvas" style="display:none" width="1080" height="1920"></canvas>
 
@@ -444,111 +300,6 @@ function noaaSolar(year, month, day, lat, lng) {
     dusk:       toDate(duskMin),
     daylightMs: (setMin - riseMin) * 60000,
   };
-}
-
-// ════════════════════════════════════════════════════════
-//  STATE
-// ════════════════════════════════════════════════════════
-let coords   = null;   // { lat, lng, name }
-let lastData = null;
-
-// ════════════════════════════════════════════════════════
-//  INIT
-// ════════════════════════════════════════════════════════
-window.addEventListener('DOMContentLoaded', () => {
-  document.getElementById('dateInput').value = fmtDateInput(new Date());
-  // Sol-ansikt tegnes av loadSavedFaceImage() via det andre DOMContentLoaded-lyttere nedenfor
-
-  const saved = loadSavedLocation();
-  if (saved) {
-    document.getElementById('locationInput').value = saved.name;
-    coords = saved;
-    updateSolarData();
-  }
-
-  document.getElementById('dateInput').addEventListener('change', () => {
-    if (coords) updateSolarData();
-  });
-  document.getElementById('locationInput').addEventListener('keydown', e => {
-    if (e.key === 'Enter') handleCalculate();
-  });
-});
-
-// ════════════════════════════════════════════════════════
-//  LOCATION
-// ════════════════════════════════════════════════════════
-function loadSavedLocation() {
-  try { const r = localStorage.getItem('solmelding_loc'); return r ? JSON.parse(r) : null; } catch { return null; }
-}
-function saveLocation(loc) {
-  try { localStorage.setItem('solmelding_loc', JSON.stringify(loc)); } catch {}
-}
-
-async function handleCalculate() {
-  const txt = document.getElementById('locationInput').value.trim();
-  if (!txt) {
-    if (!coords) await handleCurrentLocation();
-    else updateSolarData();
-    return;
-  }
-  // Re-geocode if name changed meaningfully
-  if (!coords || !coords.name.toLowerCase().startsWith(txt.toLowerCase().split(',')[0].trim().toLowerCase())) {
-    await geocodeAndCalculate(txt);
-  } else {
-    updateSolarData();
-  }
-}
-
-async function handleCurrentLocation() {
-  showStatus('Finner din posisjon …');
-  try {
-    const r = await getCurrentPosition();
-    coords = r;
-    saveLocation(coords);
-    document.getElementById('locationInput').value = r.name;
-    updateSolarData();
-  } catch {
-    showStatus('Kunne ikke hente posisjon. Tillat posisjon i nettleseren og prøv igjen.', true);
-  }
-}
-
-async function geocodeAndCalculate(txt) {
-  showStatus('Søker etter sted …');
-  try {
-    const r = await geocode(txt);
-    coords = r;
-    saveLocation(coords);
-    document.getElementById('locationInput').value = r.name;
-    updateSolarData();
-  } catch {
-    showStatus('Fant ikke stedet. Prøv et annet stedsnavn.', true);
-  }
-}
-
-async function geocode(q) {
-  const url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1&accept-language=no`;
-  const res = await fetch(url, { headers: { 'User-Agent': 'Solmeldinger/2.0' } });
-  if (!res.ok) throw new Error('geocode failed');
-  const data = await res.json();
-  if (!data.length) throw new Error('not found');
-  return { lat: parseFloat(data[0].lat), lng: parseFloat(data[0].lon), name: data[0].display_name.split(',')[0].trim() };
-}
-
-async function getCurrentPosition() {
-  return new Promise((res, rej) => {
-    if (!navigator.geolocation) { rej(new Error('no geo')); return; }
-    navigator.geolocation.getCurrentPosition(async pos => {
-      const { latitude: lat, longitude: lng } = pos.coords;
-      let name = 'Din posisjon';
-      try {
-        const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=no`;
-        const r = await fetch(url, { headers: { 'User-Agent': 'Solmeldinger/2.0' } });
-        const d = await r.json();
-        name = d.address?.city || d.address?.town || d.address?.village || d.address?.county || 'Din posisjon';
-      } catch {}
-      res({ lat, lng, name });
-    }, rej, { timeout: 10000 });
-  });
 }
 
 // ════════════════════════════════════════════════════════
@@ -672,459 +423,357 @@ const SOLSTICE_MILESTONES = (() => {
 })();
 
 // ════════════════════════════════════════════════════════
-//  SOLAR APIs  (to + backup, for today's absolute times)
+//  STATE + INIT
 // ════════════════════════════════════════════════════════
+let coords = null;      // { lat, lng, name }
+let lastData = null;
+let faceImage = null;   // face.png – brukes i delebilde
+const $ = id => document.getElementById(id);
 
+function loadSavedLocation() {
+  try { const r = localStorage.getItem('solmelding_loc'); return r ? JSON.parse(r) : null; } catch { return null; }
+}
+function saveLocation(loc) { try { localStorage.setItem('solmelding_loc', JSON.stringify(loc)); } catch {} }
 
+window.addEventListener('DOMContentLoaded', () => {
+  // Fast sol-bilde
+  const img = new Image();
+  img.onload = () => { faceImage = img; };
+  img.src = 'face.png';
+  $('heroFace').addEventListener('error', () => {
+    $('heroFace').classList.add('hidden'); $('heroFallback').classList.remove('hidden');
+  });
 
-function setSourceBadge(source) {
-  const el = document.getElementById('sourceBadge');
-  if (!el) return;
-  if (source === 'noaa') {
-    el.className = 'source-badge noaa';
-    el.textContent = '🟡 NOAA Solar Calculator (±30 sek)';
-  } else {
-    el.className = 'source-badge loading';
-    el.textContent = '⏳ Beregner …';
-  }
+  setDate(new Date());
+
+  $('locChip').addEventListener('click', handleCurrentLocation);
+  $('geoBtn').addEventListener('click', handleCurrentLocation);
+  $('prevDay').addEventListener('click', () => shiftDay(-1));
+  $('nextDay').addEventListener('click', () => shiftDay(1));
+  $('todayBtn').addEventListener('click', () => { setDate(new Date()); update(); });
+  $('dateInput').addEventListener('change', () => { updateDateLabel(); update(); });
+  $('shareBtn').addEventListener('click', exportPNG);
+  initChartInteraction();
+
+  const saved = loadSavedLocation();
+  if (saved) { coords = saved; $('locName').textContent = saved.name; update(); }
+  else { $('welcome').classList.remove('hidden'); }
+});
+
+// ── Dato ──
+function getSelectedYMD() {
+  const [y, m, d] = $('dateInput').value.split('-').map(Number);
+  return { year: y, month: m, day: d };
+}
+function setDate(dt) { $('dateInput').value = fmtDateInput(dt); updateDateLabel(); }
+function shiftDay(n) {
+  const { year, month, day } = getSelectedYMD();
+  setDate(new Date(year, month - 1, day + n)); update();
+}
+function updateDateLabel() {
+  const { year, month, day } = getSelectedYMD();
+  const dt = new Date(year, month - 1, day);
+  let s = dt.toLocaleDateString('no-NO', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+  s = s.charAt(0).toUpperCase() + s.slice(1);
+  $('dateLabel').textContent = s;
+  const isToday = $('dateInput').value === fmtDateInput(new Date());
+  $('todayBtn').classList.toggle('hidden', isToday);
 }
 
-// ════════════════════════════════════════════════════════
-//  MAIN CALCULATION & RENDER
-// ════════════════════════════════════════════════════════
-function updateSolarData() {
-  if (!coords) return;
-  clearStatus();
-  setSourceBadge('noaa');
-
-  const parts  = document.getElementById('dateInput').value.split('-');
-  const year   = parseInt(parts[0]);
-  const month  = parseInt(parts[1]);
-  const day    = parseInt(parts[2]);
-
-  const ydDate   = new Date(Date.UTC(year, month - 1, day - 1));
-  const solstice = getWinterSolstice(new Date(Date.UTC(year, month - 1, day)));
-  const yy = ydDate.getUTCFullYear(),    ym = ydDate.getUTCMonth()+1,    yd = ydDate.getUTCDate();
-  const sy = solstice.getUTCFullYear(),  sm = solstice.getUTCMonth()+1,  sd = solstice.getUTCDate();
-
-  // Alle beregninger med NOAA Solar Calculator (±17–30 sek, raskere og mer nøyaktig enn ekstern API)
-  const todayData     = noaaSolar(year, month, day, coords.lat, coords.lng);
-  const yesterdayData = noaaSolar(yy,   ym,   yd,  coords.lat, coords.lng);
-  const solsticeNOAA  = noaaSolar(sy,   sm,   sd,  coords.lat, coords.lng);
-
-  const dataSource = 'noaa';
-
-  // Handle polar conditions
-  document.getElementById('polarMessage').classList.add('hidden');
-  if (todayData.type !== 'normal') {
-    renderPolar(todayData.type, year, month, day);
-    document.getElementById('mainResults').classList.add('hidden');
-    document.getElementById('milestoneBanner').classList.add('hidden');
-    document.getElementById('solvervMilestoneBanner').classList.add('hidden');
-    document.getElementById('varjevndognBanner').classList.add('hidden');
-    document.getElementById('exportSection').classList.add('hidden');
-    return;
-  }
-
-  // Dagslys: bruk daylightMs direkte fra API/NOAA (reliable field in all sources)
-  const todayDL     = todayData.daylightMs || 0;
-  const yesterdayDL = yesterdayData.daylightMs || 0;
-  const solsticeDL  = solsticeNOAA.type === 'normal' ? solsticeNOAA.daylightMs : null;
-
-  const moreThanYesterday = todayDL - yesterdayDL;
-  const moreSinceSolstice = solsticeDL !== null ? todayDL - solsticeDL : null;
-
-  const selectedDate   = new Date(Date.UTC(year, month-1, day));
-  const daysSinceSolstice = Math.round((selectedDate - solstice) / 86400000);
-  const equivalentDate = daysSinceSolstice > 0
-    ? new Date(solstice.getTime() - daysSinceSolstice * 86400000) : null;
-  const dgSidenSist = equivalentDate
-    ? Math.round((selectedDate - equivalentDate) / 86400000) : null;
-
-  const summerSolstice = getSummerSolstice(new Date(Date.UTC(year, month - 1, day)));
-  const daysSinceSummerSolstice = Math.round((selectedDate - summerSolstice) / 86400000);
-  const equivalentDateSummer = daysSinceSummerSolstice > 0
-    ? new Date(summerSolstice.getTime() - daysSinceSummerSolstice * 86400000) : null;
-  const dgSidenSistSommer = equivalentDateSummer
-    ? Math.round((selectedDate - equivalentDateSummer) / 86400000) : null;
-
-  const dawnDur = (todayData.dawn) ? todayData.sunrise - todayData.dawn : null;
-  const duskDur = (todayData.dusk) ? todayData.dusk    - todayData.sunset : null;
-
-  const milestones = (yesterdayDL > 0)
-    ? MILESTONES.filter(m => todayDL >= m.ms && yesterdayDL < m.ms)
-    : [];
-
-  // Merkedager: passerte vi en halvtime-grense for mer lys enn solverv i dag?
-  const yesterdaySinceSolstice = solsticeDL !== null ? (yesterdayDL - solsticeDL) : null;
-  const solvervMilestones = (solsticeDL !== null && moreSinceSolstice !== null && yesterdaySinceSolstice !== null)
-    ? SOLSTICE_MILESTONES.filter(m => moreSinceSolstice >= m.ms && yesterdaySinceSolstice < m.ms)
-    : [];
-
-  lastData = { year, month, day, coords, todayData, solstice, daysSinceSolstice,
-               todayDL, yesterdayDL, solsticeDL, moreThanYesterday, moreSinceSolstice,
-               equivalentDate, dgSidenSist, dawnDur, duskDur, milestones, solvervMilestones, dataSource,
-               summerSolstice, daysSinceSummerSolstice, equivalentDateSummer, dgSidenSistSommer };
-
-  renderResults(lastData);
+// ── Sted ──
+function showStatus(msg, isError = false) {
+  const el = $('statusMsg');
+  el.textContent = msg; el.className = 'status' + (isError ? ' error' : '') + (msg ? '' : ' hidden');
 }
-
-function renderResults(d) {
-  const td = d.todayData;
-  const selectedDate = new Date(Date.UTC(d.year, d.month-1, d.day));
-
-  // Times: hh:mm kun (sekunder ikke relevante for visning)
-  document.getElementById('valDawn').textContent    = fmtTimeHM(td.dawn);
-  document.getElementById('valSunrise').textContent = fmtTimeHM(td.sunrise);
-  document.getElementById('valSunset').textContent  = fmtTimeHM(td.sunset);
-  document.getElementById('valDusk').textContent    = fmtTimeHM(td.dusk);
-
-  // Dagslys (tt:mm:ss)
-  document.getElementById('valDagslys').textContent = fmtHMS(d.todayDL);
-  document.getElementById('subDagslys').textContent = `${d.coords.name} · ${fmtDateLong(selectedDate)}`;
-
-  // Mer enn i går (mm:ss – liten verdi, sekunder er relevante)
-  document.getElementById('valIgar').textContent = fmtSignedMS(d.moreThanYesterday);
-  const sec = d.moreThanYesterday !== null ? Math.round(d.moreThanYesterday / 1000) : 0;
-  document.getElementById('subIgar').textContent = sec >= 0
-    ? `${sec} sekunder mer enn i går` : `${Math.abs(sec)} sekunder kortere enn i går`;
-
-  // Mer siden solverv (hh:mm)
-  document.getElementById('valSolverv').textContent = fmtSignedHMS(d.moreSinceSolstice);
-  document.getElementById('subSolverv').textContent =
-    `Solverv: ${fmtDateLong(d.solstice)}`;
-
-  // Dag siden like lyst
-  // Finn hvilken solverv som er nærmest (nyligst) bak i tid
-  const summerIsMoreRecent = d.summerSolstice > d.solstice;
-  if (summerIsMoreRecent && d.daysSinceSummerSolstice > 0 && d.equivalentDateSummer) {
-    document.getElementById('valTilsvarende').textContent = `${d.dgSidenSistSommer} dager siden`;
-    document.getElementById('subTilsvarende').textContent =
-      `Like lyst før sommersolverv: ${fmtDateShort(d.equivalentDateSummer)}`;
-  } else if (summerIsMoreRecent && d.daysSinceSummerSolstice === 0) {
-    document.getElementById('valTilsvarende').textContent = 'Det ER sommersolverv!';
-    document.getElementById('subTilsvarende').textContent = 'Lengste dagen på året';
-  } else if (d.equivalentDate && d.dgSidenSist !== null) {
-    document.getElementById('valTilsvarende').textContent = `${d.dgSidenSist} dager siden`;
-    document.getElementById('subTilsvarende').textContent =
-      `Like lyst før vintersolverv: ${fmtDateShort(d.equivalentDate)}`;
-  } else if (d.daysSinceSolstice === 0) {
-    document.getElementById('valTilsvarende').textContent = 'Det er SOLSNU i dag! Hurra!';
-    document.getElementById('subTilsvarende').textContent = 'Korteste dagen på året';
-  } else {
-    document.getElementById('valTilsvarende').textContent = '–';
-    document.getElementById('subTilsvarende').textContent = 'Dato er før vintersolverv';
-  }
-
-  // Merkedag: absolutt dagslys passerte en hel time
-  // Dynamic label for "i går"-card
-  const igarLabel = document.getElementById('labelIgar');
-  if (igarLabel && d.moreThanYesterday !== null) {
-    if (d.moreThanYesterday >= 0) {
-      igarLabel.innerHTML = '<span id="iconIgar">📈</span> Sol siden i går (mm:ss)';
-    } else {
-      igarLabel.innerHTML = '<span id="iconIgar">📉</span> Sol siden i går (mm:ss)';
-    }
-  }
-
-  const banner = document.getElementById('milestoneBanner');
-  if (d.milestones.length > 0) {
-    const m = d.milestones[d.milestones.length - 1];
-    banner.innerHTML = `
-      <div class="milestone-icon">${m.emoji}</div>
-      <div class="milestone-text">
-        <h3>🎉 Merkedag! ${m.label} ☀️</h3>
-      </div>`;
-    banner.className = 'milestone-banner';
-  } else {
-    banner.className = 'milestone-banner hidden';
-  }
-
-  // Merkedag: passerte en halvtime-grense for mer lys siden vintersolverv
-  const solvervBanner = document.getElementById('solvervMilestoneBanner');
-  if (d.solvervMilestones && d.solvervMilestones.length > 0) {
-    const sm = d.solvervMilestones[d.solvervMilestones.length - 1];
-    solvervBanner.innerHTML = `
-      <div class="milestone-icon">${sm.emoji}</div>
-      <div class="milestone-text">
-        <h3>☀️ Merkedag! ${sm.label} ☀️</h3>
-      </div>`;
-    solvervBanner.className = 'milestone-banner solverv';
-  } else {
-    solvervBanner.className = 'milestone-banner solverv hidden';
-  }
-
-  // Vårjevndøgn (20. mars)
-  const varjevndognBanner = document.getElementById('varjevndognBanner');
-  if (d.month === 3 && d.day === 20) {
-    varjevndognBanner.innerHTML = `
-      <div class="milestone-icon">🌸</div>
-      <div class="milestone-text">
-        <h3>🎉 HURRA! Vårjevndøgn!</h3>
-        <p>Dag og natt er like lange – og det lyseste halvåret starter nå. Den mørkeste tiden er over! 🌱☀️</p>
-      </div>`;
-    varjevndognBanner.className = 'milestone-banner varjevndogn';
-  } else {
-    varjevndognBanner.className = 'milestone-banner varjevndogn hidden';
-  }
-
-  drawSunArc(td);
-  document.getElementById('mainResults').classList.remove('hidden');
-  document.getElementById('exportSection').classList.remove('hidden');
+function setCoords(r) {
+  coords = r; saveLocation(r);
+  $('locName').textContent = r.name;
+  $('welcome').classList.add('hidden');
+  showStatus(''); update();
 }
-
-// ════════════════════════════════════════════════════════
-//  SUN ARC CANVAS  (visual only – uses NOAA times)
-// ════════════════════════════════════════════════════════
-function drawSunArc(td) {
-  const canvas = document.getElementById('sunArcCanvas');
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height;
-  ctx.clearRect(0, 0, W, H);
-
-  const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#090f17'); bg.addColorStop(1, '#0d1b2a');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
-
-  if (!td.sunrise || !td.sunset) return;
-
-  const riseMs = td.sunrise.getTime(), setMs = td.sunset.getTime();
-  const dawnMs = td.dawn ? td.dawn.getTime() : riseMs - 3600000;
-  const duskMs = td.dusk ? td.dusk.getTime() : setMs  + 3600000;
-
-  const displayStart = dawnMs - 1800000;
-  const displayEnd   = duskMs + 1800000;
-  const span = displayEnd - displayStart;
-
-  const tX = t => ((t - displayStart) / span) * (W - 56) + 28;
-  const rX = tX(riseMs), sX = tX(setMs), nX = tX((riseMs + setMs) / 2);
-  const dawnX = tX(dawnMs), duskX = tX(duskMs);
-  const horizY = H - 26;
-
-  // Civil twilight shading
-  const twilGrad1 = ctx.createLinearGradient(dawnX, 0, rX, 0);
-  twilGrad1.addColorStop(0, 'rgba(147,197,253,0)');
-  twilGrad1.addColorStop(1, 'rgba(251,191,36,.14)');
-  ctx.fillStyle = twilGrad1;
-  ctx.fillRect(dawnX, horizY - 65, rX - dawnX, 65);
-
-  const twilGrad2 = ctx.createLinearGradient(sX, 0, duskX, 0);
-  twilGrad2.addColorStop(0, 'rgba(251,146,60,.14)');
-  twilGrad2.addColorStop(1, 'rgba(167,139,250,0)');
-  ctx.fillStyle = twilGrad2;
-  ctx.fillRect(sX, horizY - 65, duskX - sX, 65);
-
-  // Daylight fill
-  const dlGrad = ctx.createLinearGradient(rX, 0, sX, 0);
-  dlGrad.addColorStop(0, 'rgba(251,191,36,.07)');
-  dlGrad.addColorStop(.5,'rgba(244,164,41,.2)');
-  dlGrad.addColorStop(1, 'rgba(251,146,60,.07)');
-  ctx.fillStyle = dlGrad;
-  ctx.fillRect(rX, horizY - 72, sX - rX, 72);
-
-  // Horizon
-  ctx.strokeStyle = '#243f5a'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(18, horizY); ctx.lineTo(W - 18, horizY); ctx.stroke();
-
-  // Arc
-  const arcPeak = 20;
-  ctx.beginPath(); ctx.moveTo(rX, horizY);
-  ctx.quadraticCurveTo(nX, arcPeak, sX, horizY);
-  ctx.strokeStyle = '#f4a429'; ctx.lineWidth = 2.2; ctx.stroke();
-
-  // Current time indicator – uses face image if available
-  const now = Date.now();
-  if (now >= riseMs && now <= setMs) {
-    const nowX = tX(now);
-    const frac = (now - riseMs) / (setMs - riseMs);
-    const nowY = horizY - Math.sin(frac * Math.PI) * (horizY - arcPeak);
-    // Glow halo
-    const glow = ctx.createRadialGradient(nowX, nowY, 0, nowX, nowY, 18);
-    glow.addColorStop(0, 'rgba(244,164,41,.5)');
-    glow.addColorStop(1, 'rgba(244,164,41,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(nowX - 18, nowY - 18, 36, 36);
-    if (faceImage) {
-      const fr = 10; // radius for mini-face
-      ctx.save();
-      ctx.beginPath(); ctx.arc(nowX, nowY, fr, 0, Math.PI * 2); ctx.clip();
-      const s = Math.max(fr * 2 / faceImage.width, fr * 2 / faceImage.height);
-      ctx.drawImage(faceImage, nowX - faceImage.width * s / 2, nowY - faceImage.height * s / 2,
-                    faceImage.width * s, faceImage.height * s);
-      ctx.restore();
-      ctx.beginPath(); ctx.arc(nowX, nowY, fr, 0, Math.PI * 2);
-      ctx.strokeStyle = '#f4a429'; ctx.lineWidth = 1.5; ctx.stroke();
-    } else {
-      ctx.beginPath(); ctx.arc(nowX, nowY, 6.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#f4a429'; ctx.fill();
-    }
-  }
-
-  // Markers
-  const dot = (x, y, color, r=3.5) => { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.fillStyle=color; ctx.fill(); };
-  dot(rX, horizY, '#fbbf24', 4);
-  dot(sX, horizY, '#fb923c', 4);
-  dot(dawnX, horizY, '#93c5fd');
-  dot(duskX, horizY, '#a78bfa');
-
-  // Labels
-  ctx.font = '11px -apple-system,sans-serif'; ctx.textAlign = 'center';
-  [
-    [dawnX, fmtTimeHM(td.dawn), '#93c5fd', 28],
-    [rX,    fmtTimeHM(td.sunrise), '#fbbf24', rX],
-    [sX,    fmtTimeHM(td.sunset),  '#fb923c', sX],
-    [duskX, fmtTimeHM(td.dusk),  '#a78bfa', W - 28],
-  ].forEach(([x, label, color, clamp]) => {
-    ctx.fillStyle = color;
-    ctx.fillText(label, Math.max(28, Math.min(W - 28, x)), horizY + 15);
+async function handleCurrentLocation() {
+  showStatus('Finner posisjonen din …');
+  try { setCoords(await getCurrentPosition()); }
+  catch { showStatus('Fikk ikke posisjon. Tillat posisjon i nettleseren og prøv igjen.', true); }
+}
+function getCurrentPosition() {
+  return new Promise((res, rej) => {
+    if (!navigator.geolocation) { rej(new Error('no geo')); return; }
+    navigator.geolocation.getCurrentPosition(async pos => {
+      const { latitude: lat, longitude: lng } = pos.coords;
+      let name = 'Min posisjon';
+      try {
+        const r = await fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=no`);
+        const d = await r.json();
+        name = d.address?.city || d.address?.town || d.address?.village || d.address?.municipality || d.address?.county || name;
+      } catch {}
+      res({ lat, lng, name });
+    }, rej, { timeout: 10000 });
   });
 }
 
 // ════════════════════════════════════════════════════════
-//  SOL-ANSIKT GRAFIKK
+//  BEREGNING
 // ════════════════════════════════════════════════════════
-let faceImage = null; // HTMLImageElement – satt når bruker velger bilde
+function update() {
+  if (!coords || !$('dateInput').value) return;
+  const { year, month, day } = getSelectedYMD();
 
-function drawSunFace() {
-  const canvas = document.getElementById('sunFaceCanvas');
-  if (!canvas) return;
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height;
-  const cx = W / 2, cy = H / 2;
-  ctx.clearRect(0, 0, W, H);
+  const ydDate   = new Date(Date.UTC(year, month - 1, day - 1));
+  const selectedDate = new Date(Date.UTC(year, month - 1, day));
+  const solstice = getWinterSolstice(selectedDate);
 
-  // Mørk bakgrunn
-  ctx.fillStyle = '#0d1b2a';
-  ctx.fillRect(0, 0, W, H);
+  const todayData     = noaaSolar(year, month, day, coords.lat, coords.lng);
+  const yesterdayData = noaaSolar(ydDate.getUTCFullYear(), ydDate.getUTCMonth() + 1, ydDate.getUTCDate(), coords.lat, coords.lng);
+  const solsticeData  = noaaSolar(solstice.getUTCFullYear(), solstice.getUTCMonth() + 1, solstice.getUTCDate(), coords.lat, coords.lng);
 
-  // Sol-glow
-  const r = W * 0.33;
-  const glow = ctx.createRadialGradient(cx, cy, r * 0.6, cx, cy, W * 0.5);
-  glow.addColorStop(0, 'rgba(244,164,41,.35)');
-  glow.addColorStop(1, 'rgba(244,164,41,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, W, H);
+  chartMs = null;
+  drawDayChart(year, month, day);
 
-  // Stråler
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.strokeStyle = 'rgba(244,164,41,.65)';
-  ctx.lineWidth = 4.5;
-  ctx.lineCap = 'round';
-  for (let i = 0; i < 12; i++) {
-    ctx.rotate(Math.PI / 6);
-    ctx.beginPath();
-    ctx.moveTo(r + 7, 0);
-    ctx.lineTo(r + 24, 0);
-    ctx.stroke();
+  if (todayData.type !== 'normal') {
+    lastData = null;
+    renderPolar(todayData.type, selectedDate);
+    return;
   }
-  ctx.restore();
+  $('polarMessage').classList.add('hidden');
 
-  if (faceImage) {
-    // Klipp til sirkel og tegn bilde (cover-fit)
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.clip();
-    const scale = Math.max(r * 2 / faceImage.width, r * 2 / faceImage.height);
-    const iw = faceImage.width * scale, ih = faceImage.height * scale;
-    ctx.drawImage(faceImage, cx - iw / 2, cy - ih / 2, iw, ih);
-    ctx.restore();
-    // Sirkelkant
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.strokeStyle = 'rgba(244,164,41,.8)';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-  } else {
-    // Placeholder sol-sirkel
-    const sg = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
-    sg.addColorStop(0, '#ffe880');
-    sg.addColorStop(0.45, '#f4a429');
-    sg.addColorStop(1, '#ff7f2a');
-    ctx.beginPath();
-    ctx.arc(cx, cy, r, 0, Math.PI * 2);
-    ctx.fillStyle = sg;
-    ctx.fill();
-    // Hint tekst
-    ctx.fillStyle = 'rgba(0,0,0,.25)';
-    ctx.font = `bold ${Math.round(r * 1.3)}px serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('☀', cx, cy);
-  }
+  const todayDL     = todayData.daylightMs;
+  const yesterdayDL = yesterdayData.type === 'normal' ? yesterdayData.daylightMs : (yesterdayData.type === 'midnight_sun' ? 86400000 : 0);
+  const solsticeDL  = solsticeData.type === 'normal' ? solsticeData.daylightMs : (solsticeData.type === 'polar_night' ? 0 : null);
+
+  const moreThanYesterday = todayDL - yesterdayDL;
+  const moreSinceSolstice = solsticeDL !== null ? todayDL - solsticeDL : null;
+
+  const daysSinceSolstice = Math.round((selectedDate - solstice) / 86400000);
+  const equivalentDate = daysSinceSolstice > 0 ? new Date(solstice.getTime() - daysSinceSolstice * 86400000) : null;
+  const dgSidenSist = equivalentDate ? Math.round((selectedDate - equivalentDate) / 86400000) : null;
+
+  const summerSolstice = getSummerSolstice(selectedDate);
+  const daysSinceSummerSolstice = Math.round((selectedDate - summerSolstice) / 86400000);
+  const equivalentDateSummer = daysSinceSummerSolstice > 0 ? new Date(summerSolstice.getTime() - daysSinceSummerSolstice * 86400000) : null;
+  const dgSidenSistSommer = equivalentDateSummer ? Math.round((selectedDate - equivalentDateSummer) / 86400000) : null;
+
+  const milestones = yesterdayDL > 0 ? MILESTONES.filter(m => todayDL >= m.ms && yesterdayDL < m.ms) : [];
+  const ySince = solsticeDL !== null ? yesterdayDL - solsticeDL : null;
+  const solvervMilestones = (moreSinceSolstice !== null && ySince !== null)
+    ? SOLSTICE_MILESTONES.filter(m => moreSinceSolstice >= m.ms && ySince < m.ms) : [];
+
+  lastData = { year, month, day, coords, todayData, solstice, daysSinceSolstice,
+    todayDL, yesterdayDL, solsticeDL, moreThanYesterday, moreSinceSolstice,
+    equivalentDate, dgSidenSist, milestones, solvervMilestones,
+    summerSolstice, daysSinceSummerSolstice, equivalentDateSummer, dgSidenSistSommer };
+  render(lastData);
 }
 
-function loadSavedFaceImage() {
-  // 1) Prøv å laste face.png fra samme mappe som index.html
-  const embedded = new Image();
-  embedded.onload = () => {
-    faceImage = embedded;
-    try { localStorage.setItem('solmelding_face', (() => {
-      const c = document.createElement('canvas');
-      c.width = embedded.width; c.height = embedded.height;
-      c.getContext('2d').drawImage(embedded, 0, 0);
-      return c.toDataURL();
-    })()); } catch {}
-    drawSunFace();
-    if (lastData?.todayData) drawSunArc(lastData.todayData);
+function render(d) {
+  const td = d.todayData;
+  $('results').classList.remove('hidden');
+
+  $('valDagslys').textContent = fmtHMS(d.todayDL);
+  $('valSunrise').textContent = fmtTimeHM(td.sunrise);
+  $('valSunset').textContent  = fmtTimeHM(td.sunset);
+
+  const ig = $('valIgar');
+  ig.textContent = fmtSignedMS(d.moreThanYesterday);
+  ig.className = 'v num ' + (d.moreThanYesterday >= 0 ? 'pos' : 'neg');
+  const sv = $('valSolverv');
+  sv.textContent = d.moreSinceSolstice !== null ? fmtSignedHM(d.moreSinceSolstice) : '–';
+  sv.className = 'v num ' + ((d.moreSinceSolstice ?? 0) >= 0 ? 'pos' : 'neg');
+  sv.nextElementSibling.textContent = 'siden vintersolverv (tt:mm)';
+
+  // Mer om dagen
+  $('valDawn').textContent = fmtTimeHM(td.dawn);
+  $('valDusk').textContent = fmtTimeHM(td.dusk);
+  $('subDawn').textContent = td.dawn ? `${Math.round((td.sunrise - td.dawn) / 60000)} min før soloppgang` : 'Ingen demring';
+  $('subDusk').textContent = td.dusk ? `${Math.round((td.dusk - td.sunset) / 60000)} min etter solnedgang` : 'Ingen skumring';
+  $('valNoon').textContent = fmtTimeHM(td.noon);
+  $('valCivil').textContent = (td.dawn && td.dusk) ? fmtHM(td.dusk - td.dawn) : '–';
+  $('valSolvervFull').textContent = fmtSignedHMS(d.moreSinceSolstice);
+  $('subSolverv').textContent = `Vintersolverv: ${fmtDateLong(d.solstice)}`;
+
+  let v = '–', s = '';
+  const summerIsMoreRecent = d.summerSolstice > d.solstice;
+  if (summerIsMoreRecent && d.daysSinceSummerSolstice > 0 && d.equivalentDateSummer) {
+    v = `${d.dgSidenSistSommer} dager`; s = `Like lyst før sommersolverv: ${fmtDateShort(d.equivalentDateSummer)}`;
+  } else if (summerIsMoreRecent && d.daysSinceSummerSolstice === 0) {
+    v = 'Sommersolverv!'; s = 'Årets lengste dag';
+  } else if (d.equivalentDate && d.dgSidenSist !== null) {
+    v = `${d.dgSidenSist} dager`; s = `Like lyst før vintersolverv: ${fmtDateShort(d.equivalentDate)}`;
+  } else if (d.daysSinceSolstice === 0) {
+    v = 'Solsnu i dag! 🎉'; s = 'Årets korteste dag';
+  }
+  $('valTilsvarende').textContent = v; $('subTilsvarende').textContent = s;
+
+  // Merkedager
+  const b = [];
+  if (d.milestones.length) { const m = d.milestones.at(-1); b.push(['orange', m.emoji, `Merkedag! ${m.label}`]); }
+  if (d.solvervMilestones.length) { const m = d.solvervMilestones.at(-1); b.push(['blue', m.emoji, `Merkedag! ${m.label}`]); }
+  if (d.month === 3 && d.day === 20) b.push(['green', '🌸', 'HURRA! Vårjevndøgn – den mørkeste tiden er over!']);
+  if (d.daysSinceSolstice === 0) b.push(['blue', '🎉', 'Solsnu i dag! Fra i morgen blir dagene lengre.']);
+  $('banners').innerHTML = b.map(([c, e, t]) => `<div class="banner ${c}"><span class="e">${e}</span><span>${t}</span></div>`).join('');
+}
+
+function renderPolar(type, date) {
+  $('results').classList.add('hidden');
+  const night = type === 'polar_night';
+  const el = $('polarMessage');
+  el.innerHTML = `<div class="i">${night ? '🌑' : '🌞'}</div><h3>${night ? 'Mørketid' : 'Midnattssol'}</h3>
+    <p>${night ? 'Sola går ikke opp' : 'Sola går ikke ned'} i ${coords.name} ${fmtDateLong(date)}.</p>`;
+  el.classList.remove('hidden');
+}
+
+// ════════════════════════════════════════════════════════
+//  DAGSGRAF: SOLAS HØYDE GJENNOM DØGNET (SVG)
+// ════════════════════════════════════════════════════════
+// Solhøyde (grader over horisonten) for et gitt tidspunkt – NOAA-formler
+function solarElevation(ms, lat, lng) {
+  const jd = ms / 86400000 + 2440587.5;
+  const jc = (jd - 2451545.0) / 36525.0;
+  const gml = ((280.46646 + jc * (36000.76983 + jc * 0.0003032)) % 360 + 360) % 360;
+  const gma = 357.52911 + jc * (35999.05029 - 0.0001537 * jc);
+  const eoe = 0.016708634 - jc * (0.000042037 + 0.0000001267 * jc);
+  const eqc = Math.sin(gma * D2R) * (1.914602 - jc * (0.004817 + 0.000014 * jc))
+            + Math.sin(2 * gma * D2R) * (0.019993 - 0.000101 * jc)
+            + Math.sin(3 * gma * D2R) * 0.000289;
+  const omega = 125.04 - 1934.136 * jc;
+  const sal = gml + eqc - 0.00569 - 0.00478 * Math.sin(omega * D2R);
+  const moe = 23 + (26 + (21.448 - jc * (46.815 + jc * (0.00059 - jc * 0.001813))) / 60) / 60;
+  const oc = moe + 0.00256 * Math.cos(omega * D2R);
+  const decl = Math.asin(Math.sin(oc * D2R) * Math.sin(sal * D2R));
+  const y2 = Math.pow(Math.tan(oc * D2R / 2), 2);
+  const eqtime = (4 / D2R) * (y2 * Math.sin(2 * gml * D2R) - 2 * eoe * Math.sin(gma * D2R)
+    + 4 * eoe * y2 * Math.sin(gma * D2R) * Math.cos(2 * gml * D2R)
+    - 0.5 * y2 * y2 * Math.sin(4 * gml * D2R) - 1.25 * eoe * eoe * Math.sin(2 * gma * D2R));
+  const utcMin = (((ms % 86400000) + 86400000) % 86400000) / 60000;
+  const ha = ((utcMin + eqtime + 4 * lng) / 4 - 180) * D2R;
+  const cosZ = Math.sin(lat * D2R) * Math.sin(decl) + Math.cos(lat * D2R) * Math.cos(decl) * Math.cos(ha);
+  return 90 - Math.acos(Math.max(-1, Math.min(1, cosZ))) / D2R;
+}
+
+const DC = { x0: 34, x1: 350, y0: 14, y1: 166, W: 360, H: 192 };
+let dayChart = null;
+let chartMs = null;  // tidspunkt sola tegnes på (null = nå)
+
+function drawDayChart(year, month, day) {
+  const start = new Date(year, month - 1, day).getTime();          // lokal midnatt
+  const end   = new Date(year, month - 1, day + 1).getTime();
+  const pts = [];
+  for (let t = start; t <= end; t += 600000) pts.push([t, solarElevation(t, coords.lat, coords.lng)]);
+  const maxE = Math.max(10, Math.ceil(Math.max(...pts.map(p => p[1])) / 10) * 10);
+  const minE = -12; // vis bare litt under horisonten, så dagslyset får plass
+  const X = t => DC.x0 + ((t - start) / (end - start)) * (DC.x1 - DC.x0);
+  const Y = e => DC.y0 + ((maxE - e) / (maxE - minE)) * (DC.y1 - DC.y0);
+  dayChart = { start, end, X, Y };
+
+  const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('');
+  const y0 = Y(0), y6 = Y(-6);
+  let g = `<defs>
+    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4a429" stop-opacity=".5"/><stop offset="1" stop-color="#f4a429" stop-opacity=".05"/></linearGradient>
+    <clipPath id="cAbove"><rect x="${DC.x0}" y="0" width="${DC.x1 - DC.x0}" height="${y0}"/></clipPath>
+    <clipPath id="cPlot"><rect x="${DC.x0}" y="${DC.y0 - 2}" width="${DC.x1 - DC.x0}" height="${DC.y1 - DC.y0 + 2}"/></clipPath>
+    <clipPath id="cFace"><circle id="faceClip" cx="0" cy="0" r="15"/></clipPath>
+  </defs>`;
+  // Tusmørkebånd (0° til −6°)
+  if (y6 > y0) g += `<rect x="${DC.x0}" y="${y0}" width="${DC.x1 - DC.x0}" height="${Math.min(y6, DC.y1) - y0}" fill="#93c5fd" opacity=".08"/>`;
+  // Timeslinjer
+  for (let h = 0; h <= 24; h += 3) {
+    const x = X(start + h * 3600000);
+    g += `<line x1="${x}" x2="${x}" y1="${DC.y0}" y2="${DC.y1}" stroke="#22405e" stroke-width=".6" stroke-dasharray="2 4"/>`;
+    if (h % 6 === 0) g += `<text x="${x}" y="${DC.y1 + 16}" fill="#8aa7bf" font-size="10" text-anchor="middle">${pad(h % 24 === 0 && h ? 24 : h)}</text>`;
+  }
+  // Areal over horisonten + kurve
+  g += `<path d="${line}L${X(end)},${y0}L${X(start)},${y0}Z" fill="url(#gSky)" clip-path="url(#cAbove)"/>`;
+  g += `<path d="${line}" fill="none" stroke="#f4a429" stroke-width="2.2" stroke-linejoin="round" clip-path="url(#cPlot)"/>`;
+  g += `<text x="${DC.x0 - 5}" y="${Y(minE) + 3.5}" fill="#8aa7bf" font-size="9.5" text-anchor="end">${minE}°</text>`;
+  // Horisont
+  if (y0 >= DC.y0 && y0 <= DC.y1) {
+    g += `<line x1="${DC.x0}" x2="${DC.x1}" y1="${y0}" y2="${y0}" stroke="#8aa7bf" stroke-width="1"/>`;
+    g += `<text x="${DC.x0 - 5}" y="${y0 + 3.5}" fill="#8aa7bf" font-size="9.5" text-anchor="end">0°</text>`;
+  }
+  g += `<text x="${DC.x0 - 5}" y="${Y(maxE) + 3.5}" fill="#8aa7bf" font-size="9.5" text-anchor="end">${maxE}°</text>`;
+  // Soloppgang / solnedgang
+  const td = noaaSolar(year, month, day, coords.lat, coords.lng);
+  if (td.type === 'normal') {
+    [[td.sunrise, '#fbbf24'], [td.sunset, '#fb923c']].forEach(([t, c]) => {
+      if (!t) return;
+      const x = X(t.getTime());
+      if (x < DC.x0 || x > DC.x1) return;
+      g += `<circle cx="${x}" cy="${y0}" r="3.5" fill="${c}"/>`;
+      g += `<text x="${x}" y="${y0 + 15}" fill="${c}" font-size="10.5" font-weight="700" text-anchor="middle">${fmtTimeHM(t)}</text>`;
+    });
+  }
+  // Markør for valgt tidspunkt + sol-ansikt
+  g += `<line id="nowLine" x1="0" x2="0" y1="${DC.y0}" y2="${DC.y1}" stroke="#eef6fd" stroke-width="1" opacity=".45"/>`;
+  g += `<circle id="sunGlow" cx="0" cy="0" r="22" fill="#f4a429" opacity=".25"/>`;
+  g += `<circle id="sunDisc" cx="0" cy="0" r="15" fill="#f4a429"/>`;
+  g += `<image id="sunFaceImg" href="face.png" x="0" y="0" width="30" height="30" clip-path="url(#cFace)" preserveAspectRatio="xMidYMid slice"/>`;
+  g += `<circle id="sunRing" cx="0" cy="0" r="15" fill="none" stroke="#f4a429" stroke-width="2.2"/>`;
+  $('yearChart').innerHTML = g;
+  $('sunFaceImg').addEventListener('error', e => e.target.remove());
+  placeSun();
+}
+
+// Plasser sola på kurven. Uten valgt tid brukes klokka nå (samme klokkeslett på valgt dato).
+function placeSun() {
+  if (!dayChart) return;
+  const { start, end, X, Y } = dayChart;
+  let t = chartMs;
+  if (t === null) { const n = new Date(); t = start + (n.getHours() * 3600 + n.getMinutes() * 60) * 1000; }
+  t = Math.max(start, Math.min(end, t));
+  const e = solarElevation(t, coords.lat, coords.lng);
+  const x = X(t), y = Math.max(DC.y0, Math.min(DC.y1, Y(e)));
+  const set = (id, a) => { const el = $(id); if (el) for (const k in a) el.setAttribute(k, a[k]); };
+  set('nowLine', { x1: x, x2: x });
+  ['sunGlow', 'sunDisc', 'sunRing', 'faceClip'].forEach(id => set(id, { cx: x, cy: y }));
+  set('sunFaceImg', { x: x - 15, y: y - 15 });
+  const below = e < 0;
+  ['sunGlow', 'sunDisc', 'sunRing', 'sunFaceImg'].forEach(id => set(id, { opacity: below ? (id === 'sunGlow' ? 0 : .45) : (id === 'sunGlow' ? .25 : 1) }));
+  const kl = new Date(t).toLocaleTimeString('no-NO', { hour: '2-digit', minute: '2-digit' });
+  const label = chartMs === null ? `Nå kl. ${kl}` : `Kl. ${kl}`;
+  const desc = e >= 0 ? `sola står ${e.toFixed(0)}° over horisonten`
+             : e >= -6 ? 'tusmørke – sola er like under horisonten'
+             : `sola er ${Math.abs(e).toFixed(0)}° under horisonten`;
+  $('chartReadout').innerHTML = `<span class="d">${label}:</span> ${desc}`;
+}
+
+function initChartInteraction() {
+  const svg = $('yearChart');
+  let active = false, sx = 0, sy = 0, horiz = false;
+  const tFromEvent = ev => {
+    const r = svg.getBoundingClientRect();
+    const vx = ((ev.clientX - r.left) / r.width) * DC.W;
+    const f = Math.min(1, Math.max(0, (vx - DC.x0) / (DC.x1 - DC.x0)));
+    return dayChart.start + f * (dayChart.end - dayChart.start);
   };
-  embedded.onerror = () => {
-    // 2) Fallback: localStorage (tidligere valgt bilde)
+  svg.addEventListener('pointerdown', ev => { if (!dayChart) return; active = true; horiz = false; sx = ev.clientX; sy = ev.clientY; chartMs = tFromEvent(ev); placeSun(); });
+  svg.addEventListener('pointermove', ev => {
+    if (!active) return;
+    if (Math.abs(ev.clientX - sx) > 6) horiz = true;
+    if (!horiz && Math.abs(ev.clientY - sy) > 12) { active = false; return; }
+    chartMs = tFromEvent(ev); placeSun();
+  });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => svg.addEventListener(n, () => { active = false; }));
+  // Oppdater «nå» hvert minutt
+  setInterval(() => { if (chartMs === null) placeSun(); }, 60000);
+}
+
+// ════════════════════════════════════════════════════════
+//  DEL / LAST NED BILDE
+// ════════════════════════════════════════════════════════
+function shareOrDownload(canvas, fname) {
+  const download = () => {
+    const a = document.createElement('a');
+    a.download = fname; a.href = canvas.toDataURL('image/png'); a.click();
+  };
+  if (!canvas.toBlob || !navigator.canShare) { download(); return; }
+  canvas.toBlob(async blob => {
     try {
-      const data = localStorage.getItem('solmelding_face');
-      if (data) {
-        const img = new Image();
-        img.onload = () => {
-          faceImage = img;
-          drawSunFace();
-          if (lastData?.todayData) drawSunArc(lastData.todayData);
-        };
-        img.src = data;
-        return;
-      }
-    } catch {}
-    drawSunFace(); // tegn placeholder-sol
-  };
-  embedded.src = 'face.png';
+      const file = new File([blob], fname, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Solmelding' }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    download();
+  }, 'image/png');
 }
-
-// File-picker for sol-bilde
-document.addEventListener('DOMContentLoaded', () => {
-  loadSavedFaceImage();
-});
-
-// ════════════════════════════════════════════════════════
-//  POLAR HANDLING
-// ════════════════════════════════════════════════════════
-function renderPolar(type, year, month, day) {
-  const date = new Date(Date.UTC(year, month-1, day));
-  const isNight = type === 'polar_night';
-  document.getElementById('polarMessage').innerHTML = `
-    <div class="polar-card">
-      <div class="icon">${isNight ? '🌑' : '🌞'}</div>
-      <h3>${isNight ? 'Polarnatt' : 'Midnattssol'}</h3>
-      <p>${isNight
-        ? `Det er polarnatt i ${coords.name} ${fmtDateLong(date)}. Solen går aldri opp.`
-        : `Det er midnattssol i ${coords.name} ${fmtDateLong(date)}. Solen går aldri ned.`
-      }</p>
-    </div>`;
-  document.getElementById('polarMessage').classList.remove('hidden');
-}
-
-// ════════════════════════════════════════════════════════
-//  STATUS
-// ════════════════════════════════════════════════════════
-function showStatus(msg, isError=false) {
-  const el = document.getElementById('statusMsg');
-  el.textContent = msg;
-  el.className = 'status-msg' + (isError ? ' error' : '');
-}
-function clearStatus() {
-  const el = document.getElementById('statusMsg');
-  el.textContent = ''; el.className = 'status-msg';
-}
-
 
 // ════════════════════════════════════════════════════════
 //  MOBIL PNG  (1080×1920, høydeformat)
@@ -1274,10 +923,8 @@ function exportPNG() {
   ctx.fillStyle = 'rgba(160,196,224,.75)';
   ctx.fillText('Arntes solservice · NOAA Solar Calculator', W/2, H - 48);
 
-  const a = document.createElement('a');
-  a.download = `solmelding_${d.coords.name.replace(/\s+/g,'_')}_${d.year}${pad(d.month)}${pad(d.day)}.png`;
-  a.href = canvas.toDataURL('image/png');
-  a.click();
+  const fname = `solmelding_${d.coords.name.replace(/\s+/g,'_')}_${d.year}${pad(d.month)}${pad(d.day)}.png`;
+  shareOrDownload(canvas, fname);
 }
 
 function roundRect(ctx, x, y, w, h, r) {
