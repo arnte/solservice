@@ -38,3 +38,4 @@ Eller besøk den publiserte versjonen via GitHub Pages.
 - Solberegning: [NOAA Solar Calculator](https://gml.noaa.gov/grad/solcalc/)
 - Geokoding: [OpenStreetMap Nominatim](https://nominatim.openstreetmap.org/)
 - Instagram: [@arntessolservice](https://www.instagram.com/arntessolservice/)
+- Takk til Ola Erlien Dalløkken for hjelp med redesign
