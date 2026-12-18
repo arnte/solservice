@@ -130,6 +130,8 @@
     .progress i { display: block; height: 100%; width: 40%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 4px; animation: slide 1.3s ease-in-out infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     @keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+    .share-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .share-row .btn { font-size: .9rem; padding: 12px 10px; line-height: 1.25; }
     .share { width: 100%; }
     .polar { text-align: center; padding: 26px 16px; }
     .polar .i { font-size: 2.6rem; } .polar h3 { color: var(--accent); margin-top: 6px; } .polar p { color: var(--muted); font-size: .9rem; margin-top: 6px; }
@@ -204,7 +206,10 @@
         </div>
       </details>
 
-      <button class="btn btn-primary share" id="shareBtn">📸 Del solmeldingen (bilde)</button>
+      <div class="share-row">
+        <button class="btn btn-primary" id="shareBtn">📸 Del solmeldingen (bilde)</button>
+        <button class="btn btn-ghost" id="shareAppBtn">🔗 Del webapp</button>
+      </div>
     </div>
   </div>
 
@@ -487,6 +492,7 @@ window.addEventListener('DOMContentLoaded', () => {
   $('todayBtn').addEventListener('click', () => { setDate(new Date()); update(); });
   $('dateInput').addEventListener('change', () => { updateDateLabel(); update(); });
   $('shareBtn').addEventListener('click', exportPNG);
+  $('shareAppBtn').addEventListener('click', shareApp);
   initChartInteraction();
 
   const saved = loadSavedLocation();
@@ -911,6 +917,20 @@ function initChartInteraction() {
 // ════════════════════════════════════════════════════════
 //  DEL / LAST NED BILDE
 // ════════════════════════════════════════════════════════
+// Del lenke til appen: delingsmeny på mobil, ellers kopier lenken
+async function shareApp() {
+  const url = location.origin + location.pathname;
+  const data = { title: 'Arntes solservice', text: 'Se hvor mye dagslys det er der du er ☀️', url };
+  if (navigator.share) {
+    try { await navigator.share(data); return; }
+    catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  const btn = $('shareAppBtn'), old = btn.textContent;
+  try { await navigator.clipboard.writeText(url); btn.textContent = '✓ Lenke kopiert'; }
+  catch { window.prompt('Kopier lenken:', url); return; }
+  setTimeout(() => { btn.textContent = old; }, 2000);
+}
+
 function shareOrDownload(canvas, fname) {
   const download = () => {
     const a = document.createElement('a');
